@@ -42,12 +42,12 @@ fn urldecode(s: &str) -> String {
 
 fn main() -> eframe::Result {
     let args: Vec<String> = env::args().collect();
-    let mut stream = TcpStream::connect("104.236.25.60:7070").expect("Failed to connect...");
+    let mut stream = TcpStream::connect("144.217.26.87:7070").expect("Failed to connect...");
     if args.len() > 1 {
         println!("Connecting to {}", args[1]);
         stream = TcpStream::connect(&args[1]).expect("Failed to connect...");
     } else {
-        println!("No custom address provided, using: 104.236.25.60:7070");
+        println!("No custom address provided, using: 144.217.26.87:7070");
     }
 
     println!("Connected!");
