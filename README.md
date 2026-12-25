@@ -9,8 +9,8 @@ The license, code of conduct, and security/contributing guidelines in the main r
 
 Install Rust and Cargo, and then run the following commands:
 ```sh
-git clone https://github.com/googtendo/aurorachat-windows
-cd aurorachat-windows
+git clone https://github.com/googtendo/aurorachat-rust
+cd aurorachat-rust
 cargo build --release
 ```
 After the build completes successfully, the `.exe` file should be in `aurorachat-windows/target/release/`
