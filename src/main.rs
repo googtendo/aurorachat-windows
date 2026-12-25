@@ -10,8 +10,14 @@ fn on_data(data: &[u8], messages: &str) -> String {
     let msg = String::from_utf8_lossy(data);
     let mut returnstr: String = messages.to_owned();
     for line in msg.split("\n").collect::<Vec<_>>() {
-        if line.starts_with("msg") && line.split("|").count() == 4 {
-            let formatted_msg = format!("<{}>: {}", line.split('|').collect::<Vec<_>>()[1], urldecode(line.split('|').collect::<Vec<_>>()[2]));
+        if line.starts_with("msg") && line.split("|").count() == 6 {
+            let parts = line.split('|').collect::<Vec<_>>();
+            let platform = urldecode(parts[4]);
+            let formatted_msg = if platform.is_empty() {
+                format!("<{}>: {}", parts[1], urldecode(parts[2]))
+            } else {
+                format!("({}) <{}>: {}", platform, parts[1], urldecode(parts[2]))
+            };
             returnstr = returnstr + "\n" + &formatted_msg;
         }
     }
@@ -68,6 +74,8 @@ fn main() -> eframe::Result {
         }
     }
 
+    let _ = stream.write_all(b"platform|rust|\n");
+
     // spawn thread for reading
     let mut stream_clone = stream.try_clone().expect("Failed to clone stream.");
     let messages = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
@@ -93,6 +101,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions::default();
     eframe::run_ui_native("AuroraChat Windows", options, move |ctx, _frame| {
         ctx.set_visuals(egui::Visuals::dark());
+        egui_extras::install_image_loaders(ctx);
         egui::CentralPanel::default().show(ctx, |ui| {
             if screen == 0 {
                 ui.heading("login/signup");
@@ -129,7 +138,33 @@ fn main() -> eframe::Result {
                         ui.with_layout(
                             egui::Layout::top_down(egui::Align::LEFT).with_cross_justify(true),
                             |ui| {
-                                ui.colored_label(egui::Color32::WHITE, format!("{}", messages.lock().unwrap()));
+                                let message_text = messages.lock().unwrap().clone();
+                                for line in message_text.lines() {
+                                    if let Some((sender, content)) = line.split_once(": ") {
+                                        if (content.starts_with("http://") || content.starts_with("https://")) && content.contains("/embeds/")
+                                        {
+                                            ui.add_space(8.0);
+                                            ui.group(|ui| {
+                                                ui.vertical(|ui| {
+                                                    ui.label(sender);
+                                                    ui.add_space(4.0);
+                                                    let image_url = format!("{content}?format=embed.gif");
+                                                    ui.add(
+                                                        egui::Image::new(image_url)
+                                                        .fit_to_original_size(1.0)
+                                                        .max_size(egui::vec2(700.0, 600.0))
+                                                    );
+                                                });
+                                            });
+
+                                            ui.add_space(8.0);
+                                        } else {
+                                            ui.colored_label(egui::Color32::WHITE, line);
+                                        }
+                                    } else {
+                                        ui.colored_label(egui::Color32::WHITE, line);
+                                    }
+                                }
                             },
                         );
                     });
